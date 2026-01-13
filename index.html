@@ -1,0 +1,1780 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Slot V4</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: #0a9005;
+            color: #ff9f;
+            height: 100vh;
+            overflow: hidden;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        /* Smooth transitions */
+        * {
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* Red Theme Variables */
+        :root {
+            --primary-red: #ff2d2d;
+            --dark-red: #8b0000;
+            --light-red: #ff4444;
+            --gradient-red: linear-gradient(135deg, #ff2d2d 0%, #8b0000 100%);
+            --shadow-red: rgba(255, 45, 45, 0.3);
+            --bg-dark: #0a0005;
+            --bg-card: #1a000a;
+            --text-light: #ffeaea;
+            --text-muted: #ff9999;
+        }
+
+        /* Login Screen */
+        .login-container {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(135deg, #8b0000 0%, #4a0000 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+            opacity: 1;
+            transition: opacity 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .login-container.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+        
+        .login-box {
+            background: rgba(26, 0, 10, 0.95);
+            border-radius: 24px;
+            padding: 40px;
+            width: 90%;
+            max-width: 400px;
+            box-shadow: 0 20px 60px rgba(139, 0, 0, 0.3);
+            text-align: center;
+            animation: slideUp 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 45, 45, 0.2);
+        }
+        
+        @keyframes slideUp {
+            from { transform: translateY(40px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        
+        .app-icon {
+            width: 100px;
+            height: 100px;
+            border-radius: 25px;
+            margin: 0 auto 25px;
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 10px 30px rgba(139, 0, 0, 0.3);
+            overflow: hidden;
+            animation: float 3s ease-in-out infinite;
+            border: 3px solid var(--primary-red);
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        .app-icon img {
+            width: 90%;
+            height: 90%;
+            object-fit: contain;
+            border-radius: 20px;
+        }
+        
+        .login-title {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--text-light);
+            margin-bottom: 8px;
+            text-shadow: 0 0 10px var(--primary-red);
+        }
+        
+        .login-subtitle {
+            color: var(--text-muted);
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        
+        .password-input {
+            width: 100%;
+            padding: 16px 20px;
+            border: 2px solid rgba(255, 45, 45, 0.3);
+            border-radius: 12px;
+            font-size: 16px;
+            margin-bottom: 20px;
+            background: rgba(139, 0, 0, 0.1);
+            color: var(--text-light);
+            transition: all 0.3s ease;
+            text-align: center;
+            letter-spacing: 2px;
+            font-weight: bold;
+        }
+        
+        .password-input::placeholder {
+            color: rgba(255, 234, 234, 0.5);
+        }
+        
+        .password-input:focus {
+            outline: none;
+            border-color: var(--primary-red);
+            background: rgba(139, 0, 0, 0.2);
+            box-shadow: 0 0 0 4px rgba(255, 45, 45, 0.1);
+            transform: translateY(-2px);
+        }
+        
+        .login-btn {
+            width: 100%;
+            padding: 16px;
+            background: var(--gradient-red);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+        }
+        
+        .login-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px var(--shadow-red);
+        }
+        
+        .login-btn:active {
+            transform: translateY(0);
+        }
+        
+        .login-error {
+            color: #ff4444;
+            font-size: 14px;
+            margin-top: 15px;
+            height: 20px;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        .login-error.show {
+            opacity: 1;
+        }
+        
+        /* Login Animation */
+        .login-animation {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #8b0000, #4a0000);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 10001;
+            opacity: 0;
+            animation: fadeIn 0.3s ease forwards;
+        }
+        
+        .login-animation.active {
+            display: flex;
+        }
+        
+        .spinner {
+            width: 60px;
+            height: 60px;
+            border: 4px solid rgba(255, 45, 45, 0.3);
+            border-radius: 50%;
+            border-top-color: var(--primary-red);
+            animation: spin 1s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .success-check {
+            font-size: 60px;
+            color: var(--primary-red);
+            animation: checkMark 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            display: none;
+            text-shadow: 0 0 20px var(--primary-red);
+        }
+        
+        @keyframes checkMark {
+            0% { transform: scale(0); opacity: 0; }
+            50% { transform: scale(1.2); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        /* Main App */
+        .app-container {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--bg-dark);
+            display: none;
+            flex-direction: column;
+            z-index: 1000;
+            opacity: 0;
+            animation: fadeIn 0.6s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+        }
+        
+        .app-container.active {
+            display: flex;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        /* App Header */
+        .app-header {
+            background: rgba(26, 0, 10, 0.95);
+            padding: 16px 20px;
+            box-shadow: 0 2px 15px rgba(139, 0, 0, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: relative;
+            z-index: 10;
+            border-bottom: 1px solid rgba(255, 45, 45, 0.2);
+            backdrop-filter: blur(10px);
+        }
+        
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .header-icon {
+            width: 40px;
+            height: 40px;
+            background: var(--gradient-red);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            border: 2px solid rgba(255, 45, 45, 0.5);
+        }
+        
+        .header-icon img {
+            width: 70%;
+            height: 70%;
+            object-fit: contain;
+        }
+        
+        .app-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: var(--text-light);
+            text-shadow: 0 0 5px var(--primary-red);
+        }
+        
+        .header-actions {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .header-btn {
+            width: 40px;
+            height: 40px;
+            background: rgba(139, 0, 0, 0.2);
+            border-radius: 12px;
+            border: 1px solid rgba(255, 45, 45, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: var(--text-light);
+        }
+        
+        .header-btn:hover {
+            background: rgba(255, 45, 45, 0.2);
+            transform: translateY(-2px);
+            border-color: var(--primary-red);
+        }
+        
+        /* Main Content */
+        .app-content {
+            flex: 1;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        /* WebView Container */
+        .webview-container {
+            width: 100%;
+            height: 100%;
+            background: white;
+            border-radius: 0;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            background: white;
+            animation: fadeIn 0.5s ease;
+        }
+
+        /* Floating Action Button */
+        .fab-container {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            z-index: 100;
+        }
+        
+        .fab {
+            width: 56px;
+            height: 56px;
+            background: var(--gradient-red);
+            border-radius: 50%;
+            border: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 6px 20px var(--shadow-red);
+            transition: all 0.3s ease;
+            animation: pulseRed 2s infinite;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        @keyframes pulseRed {
+            0% { box-shadow: 0 6px 20px rgba(255, 45, 45, 0.3); }
+            50% { box-shadow: 0 6px 30px rgba(255, 45, 45, 0.6); }
+            100% { box-shadow: 0 6px 20px rgba(255, 45, 45, 0.3); }
+        }
+        
+        .fab:hover {
+            transform: scale(1.1) rotate(90deg);
+            box-shadow: 0 10px 30px rgba(255, 45, 45, 0.8);
+        }
+        
+        .fab-icon {
+            color: white;
+            font-size: 24px;
+            font-weight: bold;
+            transition: transform 0.3s ease;
+        }
+        
+        .fab:hover .fab-icon {
+            transform: rotate(-90deg);
+        }
+
+        /* Bottom Sheet Menu */
+        .bottom-sheet {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background: var(--bg-card);
+            border-radius: 24px 24px 0 0;
+            box-shadow: 0 -10px 40px rgba(139, 0, 0, 0.3);
+            transform: translateY(100%);
+            transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 1000;
+            padding: 20px;
+            padding-bottom: 40px;
+            max-height: 80vh;
+            overflow-y: auto;
+            border-top: 2px solid var(--primary-red);
+        }
+        
+        .bottom-sheet.active {
+            transform: translateY(0);
+        }
+        
+        .bottom-sheet-handle {
+            width: 40px;
+            height: 4px;
+            background: var(--primary-red);
+            border-radius: 2px;
+            margin: 0 auto 20px;
+            opacity: 0.5;
+        }
+        
+        .sheet-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--text-light);
+            margin-bottom: 25px;
+            text-align: center;
+            text-shadow: 0 0 5px var(--primary-red);
+        }
+        
+        /* Main Action Buttons */
+        .main-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+        
+        .main-action-btn {
+            width: 100%;
+            padding: 20px;
+            background: var(--gradient-red);
+            border: none;
+            border-radius: 16px;
+            color: white;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(139, 0, 0, 0.3);
+            border: 1px solid rgba(255, 45, 45, 0.3);
+        }
+        
+        .main-action-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(255, 45, 45, 0.4);
+            border-color: var(--primary-red);
+        }
+        
+        .main-action-btn .btn-icon {
+            font-size: 24px;
+            transition: transform 0.3s ease;
+        }
+        
+        .main-action-btn:hover .btn-icon {
+            transform: scale(1.2);
+        }
+        
+        .main-action-btn .arrow {
+            font-size: 20px;
+            transition: transform 0.3s ease;
+        }
+        
+        .main-action-btn:hover .arrow {
+            transform: translateX(5px);
+        }
+        
+        /* Secondary Actions */
+        .secondary-actions {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-bottom: 30px;
+        }
+        
+        .secondary-btn {
+            padding: 16px 12px;
+            background: rgba(139, 0, 0, 0.2);
+            border: 1px solid rgba(255, 45, 45, 0.2);
+            border-radius: 12px;
+            color: var(--text-muted);
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .secondary-btn:hover {
+            background: rgba(255, 45, 45, 0.2);
+            transform: translateY(-2px);
+            border-color: var(--primary-red);
+            color: var(--text-light);
+        }
+        
+        .secondary-btn .icon {
+            font-size: 20px;
+            transition: transform 0.3s ease;
+        }
+        
+        .secondary-btn:hover .icon {
+            transform: scale(1.2);
+        }
+        
+        /* Username Modal */
+        .username-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(10, 0, 5, 0.9);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1002;
+            backdrop-filter: blur(5px);
+            animation: fadeIn 0.3s ease;
+        }
+        
+        .username-modal.active {
+            display: flex;
+        }
+        
+        .username-box {
+            background: var(--bg-card);
+            border-radius: 24px;
+            padding: 40px;
+            width: 90%;
+            max-width: 400px;
+            text-align: center;
+            animation: scaleIn 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 20px 60px rgba(139, 0, 0, 0.4);
+            border: 1px solid rgba(255, 45, 45, 0.3);
+        }
+        
+        @keyframes scaleIn {
+            from { transform: scale(0.9); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+        
+        .username-icon {
+            width: 60px;
+            height: 60px;
+            background: var(--gradient-red);
+            border-radius: 50%;
+            margin: 0 auto 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 24px;
+            box-shadow: 0 10px 20px rgba(255, 45, 45, 0.3);
+        }
+        
+        .username-title {
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--text-light);
+            margin-bottom: 10px;
+        }
+        
+        .username-subtitle {
+            color: var(--text-muted);
+            margin-bottom: 30px;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+        
+        .username-input {
+            width: 100%;
+            padding: 16px 20px;
+            border: 2px solid rgba(255, 45, 45, 0.3);
+            border-radius: 12px;
+            font-size: 16px;
+            margin-bottom: 20px;
+            background: rgba(139, 0, 0, 0.1);
+            color: var(--text-light);
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+        
+        .username-input::placeholder {
+            color: rgba(255, 234, 234, 0.5);
+        }
+        
+        .username-input:focus {
+            outline: none;
+            border-color: var(--primary-red);
+            background: rgba(139, 0, 0, 0.2);
+            box-shadow: 0 0 0 4px rgba(255, 45, 45, 0.1);
+            transform: translateY(-2px);
+        }
+        
+        .username-actions {
+            display: flex;
+            gap: 12px;
+        }
+        
+        .username-btn {
+            flex: 1;
+            padding: 16px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .username-btn.cancel {
+            background: rgba(139, 0, 0, 0.2);
+            color: var(--text-muted);
+            border: 1px solid rgba(255, 45, 45, 0.2);
+        }
+        
+        .username-btn.cancel:hover {
+            background: rgba(255, 45, 45, 0.2);
+            transform: translateY(-2px);
+            border-color: var(--primary-red);
+            color: var(--text-light);
+        }
+        
+        .username-btn.submit {
+            background: var(--gradient-red);
+            color: white;
+            border: 1px solid rgba(255, 45, 45, 0.3);
+        }
+        
+        .username-btn.submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(255, 45, 45, 0.3);
+            border-color: var(--primary-red);
+        }
+        
+        /* Game Winrate Grid Modal */
+        .winrate-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--bg-dark);
+            z-index: 1002;
+            padding: 20px;
+            overflow-y: auto;
+            display: none;
+            animation: slideUp 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .winrate-modal.active {
+            display: block;
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid rgba(255, 45, 45, 0.3);
+        }
+        
+        .modal-title {
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--text-light);
+            text-shadow: 0 0 10px var(--primary-red);
+        }
+        
+        .close-modal {
+            width: 40px;
+            height: 40px;
+            background: rgba(139, 0, 0, 0.2);
+            border: 1px solid rgba(255, 45, 45, 0.3);
+            border-radius: 12px;
+            font-size: 20px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            color: var(--text-light);
+        }
+        
+        .close-modal:hover {
+            background: rgba(255, 45, 45, 0.2);
+            transform: rotate(90deg);
+            border-color: var(--primary-red);
+        }
+        
+        /* User Info Bar */
+        .user-info-bar {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 15px;
+            margin-bottom: 25px;
+            box-shadow: 0 5px 15px rgba(139, 0, 0, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            animation: slideIn 0.5s ease;
+            border: 1px solid rgba(255, 45, 45, 0.2);
+        }
+        
+        @keyframes slideIn {
+            from { transform: translateX(-20px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        
+        .user-info-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            background: var(--gradient-red);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 16px;
+            border: 2px solid rgba(255, 45, 45, 0.5);
+        }
+        
+        .user-name {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-light);
+        }
+        
+        .user-stats {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+        
+        .change-user-btn {
+            padding: 8px 16px;
+            background: rgba(139, 0, 0, 0.2);
+            border: 1px solid rgba(255, 45, 45, 0.3);
+            border-radius: 20px;
+            color: var(--text-light);
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .change-user-btn:hover {
+            background: rgba(255, 45, 45, 0.2);
+            transform: translateY(-2px);
+            border-color: var(--primary-red);
+        }
+        
+        .games-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 15px;
+            padding-bottom: 50px;
+        }
+        
+        .game-card {
+            background: var(--bg-card);
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(139, 0, 0, 0.2);
+            transition: all 0.3s ease;
+            animation: cardAppear 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            animation-fill-mode: both;
+            border: 1px solid rgba(255, 45, 45, 0.2);
+        }
+        
+        @keyframes cardAppear {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        
+        .game-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 30px rgba(255, 45, 45, 0.3);
+            border-color: var(--primary-red);
+        }
+        
+        .game-image {
+            width: 100%;
+            height: 120px;
+            background: rgba(139, 0, 0, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .game-image::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(to bottom, transparent, rgba(255, 45, 45, 0.1));
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        .game-card:hover .game-image::after {
+            opacity: 1;
+        }
+        
+        .game-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            border-radius: 10px;
+            transition: transform 0.3s ease;
+        }
+        
+        .game-card:hover .game-image img {
+            transform: scale(1.05);
+        }
+        
+        .game-info {
+            padding: 12px;
+        }
+        
+        .game-name {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-light);
+            margin-bottom: 8px;
+            text-align: center;
+            height: 32px;
+            overflow: hidden;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+        }
+        
+        .winrate-display {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 8px;
+        }
+        
+        .winrate-value {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--primary-red);
+            text-shadow: 0 0 5px var(--primary-red);
+        }
+        
+        .winrate-badge {
+            background: var(--gradient-red);
+            color: white;
+            padding: 4px 8px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            border: 1px solid rgba(255, 45, 45, 0.3);
+        }
+        
+        .winrate-bar {
+            width: 100%;
+            height: 6px;
+            background: rgba(139, 0, 0, 0.2);
+            border-radius: 3px;
+            margin-top: 8px;
+            overflow: hidden;
+        }
+        
+        .winrate-fill {
+            height: 100%;
+            background: var(--gradient-red);
+            border-radius: 3px;
+            width: 50%;
+            transition: width 1.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        /* Daily Info */
+        .daily-info {
+            background: var(--bg-card);
+            padding: 20px;
+            border-radius: 20px;
+            margin-bottom: 25px;
+            box-shadow: 0 5px 15px rgba(139, 0, 0, 0.2);
+            animation: slideIn 0.5s ease;
+            border: 1px solid rgba(255, 45, 45, 0.2);
+        }
+        
+        .daily-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .daily-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--text-light);
+        }
+        
+        .daily-date {
+            font-size: 14px;
+            color: var(--primary-red);
+            font-weight: 500;
+        }
+        
+        /* Overlay */
+        .overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(10, 0, 5, 0.7);
+            z-index: 999;
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+        
+        .overlay.active {
+            display: block;
+        }
+        
+        /* Future Feature Message */
+        .future-feature {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: var(--bg-card);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(139, 0, 0, 0.4);
+            text-align: center;
+            z-index: 1003;
+            display: none;
+            max-width: 300px;
+            animation: scaleIn 0.3s ease;
+            border: 1px solid rgba(255, 45, 45, 0.3);
+        }
+        
+        .future-feature.active {
+            display: block;
+        }
+        
+        .feature-icon {
+            font-size: 48px;
+            margin-bottom: 20px;
+            color: var(--primary-red);
+            animation: float 2s ease-in-out infinite;
+        }
+        
+        .feature-text {
+            font-size: 16px;
+            color: var(--text-light);
+            line-height: 1.5;
+        }
+        
+        .close-feature {
+            margin-top: 20px;
+            padding: 12px 24px;
+            background: var(--gradient-red);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            border: 1px solid rgba(255, 45, 45, 0.3);
+        }
+        
+        .close-feature:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(255, 45, 45, 0.3);
+        }
+
+        /* Background Pattern */
+        .bg-pattern {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                radial-gradient(circle at 20% 30%, rgba(255, 45, 45, 0.05) 0%, transparent 20%),
+                radial-gradient(circle at 80% 70%, rgba(139, 0, 0, 0.05) 0%, transparent 20%);
+            z-index: -1;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-pattern"></div>
+    
+    <!-- Login Screen -->
+    <div class="login-container" id="loginContainer">
+        <div class="login-box">
+            <div class="app-icon">
+                <img src="https://images.5204495.com/wsd-images-prod/kgmmkf7/merchant_resource/appdownloadicon/app_download_icon_kgmmkf7_20251017234332.png" alt="Slot V4">
+            </div>
+            <h1 class="login-title">Slot V4</h1>
+            <p class="login-subtitle">Professional Slot Analysis Assistant</p>
+            <input type="password" class="password-input" id="passwordInput" placeholder="Enter Password" autocomplete="off">
+            <button class="login-btn" id="loginBtn">
+                <span>Access Professional Tools</span>
+            </button>
+            <div class="login-error" id="loginError">Incorrect password. Please try again.</div>
+        </div>
+    </div>
+    
+    <!-- Login Animation -->
+    <div class="login-animation" id="loginAnimation">
+        <div class="spinner" id="spinner"></div>
+        <div class="success-check" id="successCheck">✓</div>
+    </div>
+    
+    <!-- Main App -->
+    <div class="app-container" id="appContainer">
+        <!-- App Header -->
+        <div class="app-header">
+            <div class="header-left">
+                <div class="header-icon">
+                    <img src="https://images.5204495.com/wsd-images-prod/kgmmkf7/merchant_resource/appdownloadicon/app_download_icon_kgmmkf7_20251017234332.png" alt="Slot V4">
+                </div>
+                <div class="app-title">Slot V4</div>
+            </div>
+            <div class="header-actions">
+                <button class="header-btn" id="menuBtn">☰</button>
+            </div>
+        </div>
+        
+        <!-- Main Content -->
+        <div class="app-content">
+            <div class="webview-container">
+                <iframe src="https://bhjoker10.k065.com/register.html" id="mainFrame"></iframe>
+            </div>
+            
+            <!-- Floating Action Button -->
+            <div class="fab-container">
+                <button class="fab" id="fabBtn">
+                    <div class="fab-icon">+</div>
+                </button>
+            </div>
+        </div>
+        
+        <!-- Overlay for bottom sheet -->
+        <div class="overlay" id="overlay"></div>
+        
+        <!-- Bottom Sheet Menu -->
+        <div class="bottom-sheet" id="bottomSheet">
+            <div class="bottom-sheet-handle"></div>
+            <h2 class="sheet-title">Professional Tools</h2>
+            
+            <!-- Daily Info -->
+            <div class="daily-info">
+                <div class="daily-header">
+                    <div class="daily-title">Personalized Analysis</div>
+                    <div class="daily-date" id="todayDate"></div>
+                </div>
+                <div style="color: var(--text-muted); font-size: 14px; line-height: 1.5;">
+                    Winrates are personalized and locked for your account
+                </div>
+            </div>
+            
+            <!-- Main Actions -->
+            <div class="main-actions">
+                <button class="main-action-btn" id="gameWinrateBtn">
+                    <div class="btn-icon">📊</div>
+                    <div>Game Winrate Analysis</div>
+                    <div class="arrow">→</div>
+                </button>
+                
+                <button class="main-action-btn" id="analyticsBtn">
+                    <div class="btn-icon">📈</div>
+                    <div>Advanced Analytics</div>
+                    <div class="arrow">→</div>
+                </button>
+            </div>
+            
+            <!-- Secondary Actions -->
+            <div class="secondary-actions">
+                <button class="secondary-btn" id="targetsBtn">
+                    <div class="icon">🎯</div>
+                    <div>Targets</div>
+                </button>
+                <button class="secondary-btn" id="historyBtn">
+                    <div class="icon">📋</div>
+                    <div>History</div>
+                </button>
+                <button class="secondary-btn" id="settingsBtn">
+                    <div class="icon">⚙️</div>
+                    <div>Settings</div>
+                </button>
+                <button class="secondary-btn" id="toolsBtn">
+                    <div class="icon">🔧</div>
+                    <div>Tools</div>
+                </button>
+            </div>
+            
+            <!-- Logout Button -->
+            <button class="secondary-btn" id="logoutBtn" style="grid-column: span 2; background: rgba(139, 0, 0, 0.3); color: #ff6666; border-color: rgba(255, 102, 102, 0.3);">
+                <div class="icon">🚪</div>
+                <div>Logout</div>
+            </button>
+        </div>
+        
+        <!-- Username Modal -->
+        <div class="username-modal" id="usernameModal">
+            <div class="username-box">
+                <div class="username-icon">👤</div>
+                <h2 class="username-title">Enter Your Account</h2>
+                <p class="username-subtitle">Enter your username to view personalized winrate analysis</p>
+                <input type="text" class="username-input" id="usernameInput" placeholder="Enter username" autocomplete="off">
+                <div class="username-actions">
+                    <button class="username-btn cancel" id="usernameCancel">Cancel</button>
+                    <button class="username-btn submit" id="usernameSubmit">View Winrates</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Game Winrate Modal -->
+        <div class="winrate-modal" id="winrateModal">
+            <div class="modal-header">
+                <h2 class="modal-title">Personalized Winrate Analysis</h2>
+                <button class="close-modal" id="closeWinrateModal">✕</button>
+            </div>
+            
+            <!-- User Info Bar -->
+            <div class="user-info-bar" id="userInfoBar">
+                <div class="user-info-left">
+                    <div class="user-avatar" id="userAvatar">?</div>
+                    <div>
+                        <div class="user-name" id="userName">Guest</div>
+                        <div class="user-stats">47 games analyzed</div>
+                    </div>
+                </div>
+                <button class="change-user-btn" id="changeUserBtn">Change Account</button>
+            </div>
+            
+            <div class="games-grid" id="gamesGrid">
+                <!-- Games will be populated here -->
+            </div>
+        </div>
+    </div>
+    
+    <!-- Future Feature Message -->
+    <div class="future-feature" id="futureFeature">
+        <div class="feature-icon">🚀</div>
+        <div class="feature-text">This feature will be available in a future update!</div>
+        <button class="close-feature" id="closeFutureFeature">OK</button>
+    </div>
+
+    <script>
+        // Game data with images - Updated with 47 games total
+        const games = [
+            { 
+                name: "Charge Buffalo", 
+                image: "https://images.9734232.com/TCG_GAME_ICONS/rx2/JL/EN/JL0032.webp",
+                code: "JL0032"
+            },
+            { 
+                name: "Golden Empire", 
+                image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSd4LLbY2bS6blsNWcr42Os_Tyh-0BW9x4gFLCaaYSQUg&s",
+                code: "JL0044"
+            },
+            { 
+                name: "Mayan Empire", 
+                image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTFycXoGe_WCCIvL4MjDBSzKkurxRMIV8OJmakjtJq_NA&s",
+                code: "JL0055"
+            },
+            { 
+                name: "Fortune Gems", 
+                image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTRn7QZXa4jzcIKu4arsEw6bgTOMh3_0r4qcv1bVAabZw&s=10",
+                code: "JL0045"
+            },
+            { 
+                name: "Fortune Gems 2", 
+                image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRW6w7CSwC5smP18rnpDn6QEdrbileR5r3CWtpO-q66MQ&s=10",
+                code: "JL0125"
+            },
+            { 
+                name: "3 Charge Buffalo", 
+                image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQtfWZkQC9H17NOmLUKrPknOKlZD4e3AX_vshviesI7AQ&s=10",
+                code: "JL0213"
+            },
+            { 
+                name: "Ascent Charge Buffalo", 
+                image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ36iAU3B9Aed0Kb_g6U3KJLNYzu3dBTBcr0x_ppzxiIA&s=10",
+                code: "JL0148"
+            },
+            { 
+                name: "Boxing King", 
+                image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ7599ziW7z9Te3_EIEygMDSgzO2AX49eHoA-iNw3BT-w&s=10",
+                code: "JL0038"
+            },
+            { 
+                name: "Fortune Coins", 
+                image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQVTAMAr5R8gzL66evs0UOJ5wlBPTj_HPTS4lwG1tGKnQ&s=10",
+                code: "JL0211"
+            },
+            { 
+                name: "Super Ace", 
+                image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTytJriLf5Qkj_mlWdeZA7l6cPjkLjqmlDC1mBimVMXdA&s=10",
+                code: "JL0033"
+            },
+            { 
+                name: "Pirate Queen 2", 
+                image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRNUApL6kgd4fMvu3CAcFr13ECV40rvJ5pZo9DYWxlnZg&s=10",
+                code: "JL0221"
+            },
+            { 
+                name: "Ali Baba", 
+                image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRDIeZHZoYVhgWVV95oMNmq1aUBeD-vIf4fTQAC4P5LXA&s=10",
+                code: "JL0094"
+            },
+            { 
+                name: "Lucky Jaguar", 
+                image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR_ANsbmHoYd0SoKIP5cARYgUvhhMr1ZOihSHvKNpN2qA&s=10",
+                code: "JL0189"
+            },
+            { 
+                name: "Poseidon", 
+                image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSGT3oy6VeCMobS5WLiAksllp8YsN2OQQdLfPT2lgAAtg&s=10",
+                code: "JL0176"
+            },
+            { 
+                name: "Zeus", 
+                image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQdHyIPeyJqWhS5GaaIGv-6F_BJjjIvbAqvfIQQdU8zRQ&s=10",
+                code: "JL0152"
+            },
+            { 
+                name: "Golden Temple", 
+                image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSWdPArgLMcRiWwcDZvwav0t3_JKn4rGxMa4Q-DCOuvnA&s=10",
+                code: "JL0124"
+            },
+            { 
+                name: "RomaX", 
+                image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRZbnyCkvWjTrxx5qUdgQtRoV7HceQtVX-LPvge2TPBWA&s=10",
+                code: "JL0043"
+            },
+            { 
+                name: "Candy Baby", 
+                image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSLClgl0jMlyYySk32ysR1XOMnCct4YJMnEHEc9prFYcA&s",
+                code: "JL0027"
+            },
+            { 
+                name: "Gates of Olympus", 
+                image: "https://ossimg.ckskdhu3d3.com/cklottery/gamelogo/PP/vs20olympgate.png",
+                code: "PP001"
+            },
+            { 
+                name: "Starlight Princess", 
+                image: "https://ossimg.ckskdhu3d3.com/cklottery/gamelogo/PP/vs20starlight.png",
+                code: "PP002"
+            },
+            { 
+                name: "Starlight Princess 1000", 
+                image: "https://ossimg.ckskdhu3d3.com/cklottery/gamelogo/PP/vs20starlightx.png",
+                code: "PP003"
+            },
+            { 
+                name: "Starlight Christmas", 
+                image: "https://ossimg.ckskdhu3d3.com/cklottery/gamelogo/PP/vs20schristmas.png",
+                code: "PP004"
+            },
+            { 
+                name: "Sugar Rush", 
+                image: "https://ossimg.ckskdhu3d3.com/cklottery/gamelogo/PP/vs20sugarrush.png",
+                code: "PP005"
+            },
+            { 
+                name: "Pyramid Bonanza", 
+                image: "https://ossimg.ckskdhu3d3.com/cklottery/gamelogo/PP/vs20pbonanza.png",
+                code: "PP006"
+            },
+            { 
+                name: "Sweet Bonanza", 
+                image: "https://ossimg.ckskdhu3d3.com/cklottery/gamelogo/PP/vs20fruitsw.png",
+                code: "PP007"
+            },
+            { 
+                name: "Sweet Bonanza X-mas", 
+                image: "https://ossimg.ckskdhu3d3.com/cklottery/gamelogo/PP/vs20sbxmas.png",
+                code: "PP008"
+            },
+            { 
+                name: "Wisdom of Athena", 
+                image: "https://ossimg.ckskdhu3d3.com/cklottery/gamelogo/PP/vs20procount.png",
+                code: "PP009"
+            },
+            { 
+                name: "5 Lions Megaways", 
+                image: "https://ossimg.ckskdhu3d3.com/cklottery/gamelogo/PP/vswayslions.png",
+                code: "PP010"
+            },
+            { 
+                name: "Wild Bison Charge", 
+                image: "https://ossimg.ckskdhu3d3.com/cklottery/gamelogo/PP/vs20stickywild.png",
+                code: "PP011"
+            },
+            { 
+                name: "Gates of Gatokaca", 
+                image: "https://ossimg.ckskdhu3d3.com/cklottery/gamelogo/PP/vs20gatotgates.png",
+                code: "PP012"
+            },
+            { 
+                name: "Zeus vs Hades", 
+                image: "https://ossimg.ckskdhu3d3.com/cklottery/gamelogo/PP/vs15godsofwar.png",
+                code: "PP013"
+            },
+            // New games added
+            { 
+                name: "Wild West Gold", 
+                image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQiWlRjBbpW-T-X5JZTaUZYuZxl9KGVIURow_Qd_XoRXA&s=10",
+                code: "PG001"
+            },
+            { 
+                name: "Wild West Gold Blazing Bounty", 
+                image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSibfY2EgjQcW5lXspt5O7kYj-tk4wvC8AFgzcShGssNw&s=10",
+                code: "PG002"
+            },
+            { 
+                name: "Queen of Inca", 
+                image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT6lGudXDarZbv52UYdy3mJCOm_2f1duUlVcbh9fqMlJg&s=10",
+                code: "PG003"
+            },
+            { 
+                name: "Gates of Olympus Super Scatter", 
+                image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcScDGDYMkbyXNlbk-BP1C6avlHBF7KiZbx7_yzVN-caTw&s=10",
+                code: "PP014"
+            },
+            { 
+                name: "Treasures of Aztec", 
+                image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQyRtNCmJzcsU7gVmi_H_5KT08eHf7jSyD5vYIO9X4nDg&s=10",
+                code: "PG004"
+            },
+            { 
+                name: "Fortune Tiger", 
+                image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR3PxxenXeePkKMVmb6_EzYXYeR3zVHh73-IJgsjC1d1A&s=10",
+                code: "PG005"
+            },
+            { 
+                name: "Gates of Hades", 
+                image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRR4pV7x9yQ79_YhXJgJq5H1HumBmafoW49M3q61b6Xig&s=10",
+                code: "PP015"
+            },
+            { 
+                name: "Wisdom of Athena 1000", 
+                image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTkeuZVXV8YA79ydIJi1cJ8aw8SDaNhsUggGK2qFPkhjg&s=10",
+                code: "PP016"
+            },
+            { 
+                name: "Sweet Rush Bonanza", 
+                image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRqUUZ6klHITilO-t3oyRxD6OkrF1rNk7BlyRfVfuKwBw&s=10",
+                code: "PP017"
+            },
+            { 
+                name: "Candy Blitz", 
+                image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQLlLd0-CuYMZPsuXwHS83wB3JC_WxnraCsH8TBLy3wug&s=10",
+                code: "PG006"
+            },
+            { 
+                name: "Sugar Rush 1000", 
+                image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcREj2_TVT2ajKZj-OpFL4Z5NiGJMLZHNvtTOfH1bErqUg&s=10",
+                code: "PP018"
+            },
+            { 
+                name: "Zombie School Megaways", 
+                image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQcWmCKTKav-0w_t16pzLYOmuegUNQgE2t0mucJIMbtaQ&s=10",
+                code: "PG007"
+            },
+            { 
+                name: "Mahjong Ways", 
+                image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSWR92lQg5yVtmYFNc0Stm68qFDTQrWZC4wTZGARSU5lw&s=10",
+                code: "PG008"
+            },
+            { 
+                name: "Rise of Samurai III", 
+                image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSGS-thiljAeuQ0c3Cc2I22VU-iOoQSUu7XwW__bIHuqw&s=10",
+                code: "PG009"
+            },
+            { 
+                name: "Brick House Bonanza", 
+                image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR-KWTb78AM35JxDXlQ-Nbau-G3YbiqgoFacgaSVSaJgg&s=10",
+                code: "PG010"
+            },
+            { 
+                name: "Vampy Party", 
+                image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSYOXu8ssHKLJPjN04GUBUUlvWYNJ1z6yVUFhWp-1iJ2Q&s=10",
+                code: "PG011"
+            }
+        ];
+
+        // Current user state
+        let currentUser = {
+            username: '',
+            winrates: {},
+            lastUpdate: ''
+        };
+
+        // DOM Elements
+        const loginContainer = document.getElementById('loginContainer');
+        const loginAnimation = document.getElementById('loginAnimation');
+        const spinner = document.getElementById('spinner');
+        const successCheck = document.getElementById('successCheck');
+        const passwordInput = document.getElementById('passwordInput');
+        const loginBtn = document.getElementById('loginBtn');
+        const loginError = document.getElementById('loginError');
+        const appContainer = document.getElementById('appContainer');
+        
+        const bottomSheet = document.getElementById('bottomSheet');
+        const overlay = document.getElementById('overlay');
+        const menuBtn = document.getElementById('menuBtn');
+        const fabBtn = document.getElementById('fabBtn');
+        
+        const usernameModal = document.getElementById('usernameModal');
+        const usernameInput = document.getElementById('usernameInput');
+        const usernameSubmit = document.getElementById('usernameSubmit');
+        const usernameCancel = document.getElementById('usernameCancel');
+        
+        const winrateModal = document.getElementById('winrateModal');
+        const closeWinrateModal = document.getElementById('closeWinrateModal');
+        const gamesGrid = document.getElementById('gamesGrid');
+        const userInfoBar = document.getElementById('userInfoBar');
+        const userAvatar = document.getElementById('userAvatar');
+        const userName = document.getElementById('userName');
+        const changeUserBtn = document.getElementById('changeUserBtn');
+        
+        const futureFeature = document.getElementById('futureFeature');
+        const closeFutureFeature = document.getElementById('closeFutureFeature');
+        
+        const todayDate = document.getElementById('todayDate');
+
+        // Login System
+        loginBtn.addEventListener('click', handleLogin);
+        passwordInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') handleLogin();
+        });
+
+        function handleLogin() {
+            const password = passwordInput.value.trim();
+            
+            if (password === 'Hunnter997') {
+                loginError.classList.remove('show');
+                passwordInput.style.borderColor = 'rgba(255, 45, 45, 0.3)';
+                loginAnimation.classList.add('active');
+                
+                setTimeout(() => {
+                    spinner.style.display = 'none';
+                    successCheck.style.display = 'block';
+                    
+                    setTimeout(() => {
+                        loginContainer.classList.add('hidden');
+                        loginAnimation.classList.remove('active');
+                        
+                        setTimeout(() => {
+                            appContainer.classList.add('active');
+                            spinner.style.display = 'block';
+                            successCheck.style.display = 'none';
+                            updateDate();
+                        }, 300);
+                    }, 500);
+                }, 1500);
+            } else {
+                loginError.classList.add('show');
+                passwordInput.style.borderColor = '#ff4444';
+                passwordInput.style.animation = 'shake 0.5s ease';
+                
+                setTimeout(() => {
+                    passwordInput.style.animation = '';
+                }, 500);
+            }
+        }
+
+        // Update today's date
+        function updateDate() {
+            const today = new Date();
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            todayDate.textContent = today.toLocaleDateString('en-US', options);
+        }
+
+        // Username-based winrate generator (31-71%)
+        function getWinrateForUser(gameName, username) {
+            if (!username) return Math.floor(Math.random() * 41) + 31;
+            
+            // Create a unique seed based on game, username, and today's date
+            const today = new Date().toDateString();
+            const seed = gameName + username + today;
+            let hash = 0;
+            
+            for (let i = 0; i < seed.length; i++) {
+                hash = ((hash << 5) - hash) + seed.charCodeAt(i);
+                hash = hash & hash;
+            }
+            
+            // Generate winrate between 31% and 71%
+            const winrate = Math.abs(hash) % 41 + 31;
+            
+            // Store in user's winrates
+            if (!currentUser.winrates[today]) {
+                currentUser.winrates[today] = {};
+            }
+            currentUser.winrates[today][gameName] = winrate;
+            
+            return winrate;
+        }
+
+        // Generate or retrieve winrate for current user
+        function getUserWinrate(gameName) {
+            const today = new Date().toDateString();
+            
+            // Check if we have cached winrate for today
+            if (currentUser.winrates[today] && currentUser.winrates[today][gameName]) {
+                return currentUser.winrates[today][gameName];
+            }
+            
+            // Generate new winrate
+            return getWinrateForUser(gameName, currentUser.username);
+        }
+
+        // Populate Games Grid with Images
+        function populateGamesGrid() {
+            gamesGrid.innerHTML = '';
+            
+            games.forEach((game, index) => {
+                const winrate = getUserWinrate(game.name);
+                const gameCard = document.createElement('div');
+                gameCard.className = 'game-card';
+                gameCard.style.animationDelay = `${index * 0.05}s`;
+                
+                gameCard.innerHTML = `
+                    <div class="game-image">
+                        <img src="${game.image}" alt="${game.name}" onerror="this.onerror=null; this.src='https://via.placeholder.com/150/ff2d2d/ffffff?text=${game.code}'">
+                    </div>
+                    <div class="game-info">
+                        <div class="game-name">${game.name}</div>
+                        <div class="winrate-display">
+                            <div class="winrate-value">${winrate}%</div>
+                            <div class="winrate-badge">WIN RATE</div>
+                        </div>
+                        <div class="winrate-bar">
+                            <div class="winrate-fill" style="width: ${winrate}%"></div>
+                        </div>
+                    </div>
+                `;
+                gamesGrid.appendChild(gameCard);
+            });
+        }
+
+        // Update user info display
+        function updateUserInfo() {
+            if (currentUser.username) {
+                userName.textContent = currentUser.username;
+                userAvatar.textContent = currentUser.username.charAt(0).toUpperCase();
+                userInfoBar.style.display = 'flex';
+            } else {
+                userName.textContent = 'Guest';
+                userAvatar.textContent = '?';
+            }
+        }
+
+        // Bottom Sheet Controls
+        menuBtn.addEventListener('click', openBottomSheet);
+        fabBtn.addEventListener('click', openBottomSheet);
+        overlay.addEventListener('click', closeBottomSheet);
+
+        function openBottomSheet() {
+            bottomSheet.classList.add('active');
+            overlay.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeBottomSheet() {
+            bottomSheet.classList.remove('active');
+            overlay.classList.remove('active');
+            document.body.style.overflow = 'auto';
+        }
+
+        // Username Modal Controls
+        document.getElementById('gameWinrateBtn').addEventListener('click', function() {
+            closeBottomSheet();
+            setTimeout(() => {
+                usernameModal.classList.add('active');
+                usernameInput.focus();
+            }, 300);
+        });
+
+        // All main action buttons show future feature
+        document.getElementById('analyticsBtn').addEventListener('click', function() {
+            closeBottomSheet();
+            setTimeout(() => {
+                futureFeature.classList.add('active');
+                overlay.classList.add('active');
+            }, 300);
+        });
+
+        usernameSubmit.addEventListener('click', function() {
+            const username = usernameInput.value.trim();
+            if (username) {
+                currentUser.username = username;
+                currentUser.lastUpdate = new Date().toDateString();
+                updateUserInfo();
+                
+                usernameModal.classList.remove('active');
+                setTimeout(() => {
+                    winrateModal.classList.add('active');
+                    populateGamesGrid();
+                    document.body.style.overflow = 'hidden';
+                }, 300);
+                
+                // Save to localStorage
+                localStorage.setItem('slotUsername', username);
+                localStorage.setItem('slotUserData', JSON.stringify(currentUser));
+            }
+        });
+
+        usernameCancel.addEventListener('click', function() {
+            usernameModal.classList.remove('active');
+        });
+
+        usernameInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                usernameSubmit.click();
+            }
+        });
+
+        // Change user button
+        changeUserBtn.addEventListener('click', function() {
+            winrateModal.classList.remove('active');
+            setTimeout(() => {
+                usernameModal.classList.add('active');
+                usernameInput.value = currentUser.username;
+                usernameInput.focus();
+            }, 300);
+        });
+
+        // Close winrate modal
+        closeWinrateModal.addEventListener('click', function() {
+            winrateModal.classList.remove('active');
+            document.body.style.overflow = 'auto';
+        });
+
+        // Secondary buttons show future feature message
+        const secondaryButtons = ['targetsBtn', 'historyBtn', 'settingsBtn', 'toolsBtn'];
+        secondaryButtons.forEach(btnId => {
+            document.getElementById(btnId).addEventListener('click', function() {
+                closeBottomSheet();
+                setTimeout(() => {
+                    futureFeature.classList.add('active');
+                    overlay.classList.add('active');
+                }, 300);
+            });
+        });
+
+        // Close modals
+        closeFutureFeature.addEventListener('click', function() {
+            futureFeature.classList.remove('active');
+            overlay.classList.remove('active');
+        });
+
+        // Logout
+        document.getElementById('logoutBtn').addEventListener('click', function() {
+            if (confirm('Are you sure you want to logout?')) {
+                appContainer.classList.remove('active');
+                winrateModal.classList.remove('active');
+                bottomSheet.classList.remove('active');
+                overlay.classList.remove('active');
+                
+                setTimeout(() => {
+                    loginContainer.classList.remove('hidden');
+                    passwordInput.value = '';
+                    passwordInput.focus();
+                    
+                    // Clear current user
+                    currentUser = {
+                        username: '',
+                        winrates: {},
+                        lastUpdate: ''
+                    };
+                    updateUserInfo();
+                }, 300);
+            }
+        });
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            // Add shake animation for login error
+            const style = document.createElement('style');
+            style.textContent = `
+                @keyframes shake {
+                    0%, 100% { transform: translateX(0); }
+                    10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+                    20%, 40%, 60%, 80% { transform: translateX(5px); }
+                }
+            `;
+            document.head.appendChild(style);
+            
+            // Set focus to password input
+            setTimeout(() => {
+                passwordInput.focus();
+            }, 500);
+            
+            // Load saved user data
+            const savedUsername = localStorage.getItem('slotUsername');
+            const savedUserData = localStorage.getItem('slotUserData');
+            
+            if (savedUsername) {
+                currentUser.username = savedUsername;
+            }
+            
+            if (savedUserData) {
+                try {
+                    const parsed = JSON.parse(savedUserData);
+                    if (parsed.winrates) currentUser.winrates = parsed.winrates;
+                    if (parsed.lastUpdate) currentUser.lastUpdate = parsed.lastUpdate;
+                } catch (e) {
+                    console.log('Could not load saved user data');
+                }
+            }
+            
+            updateUserInfo();
+        });
+
+        // Close modals on escape key
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                if (winrateModal.classList.contains('active')) {
+                    winrateModal.classList.remove('active');
+                    document.body.style.overflow = 'auto';
+                }
+                if (futureFeature.classList.contains('active')) {
+                    futureFeature.classList.remove('active');
+                    overlay.classList.remove('active');
+                }
+                if (usernameModal.classList.contains('active')) {
+                    usernameModal.classList.remove('active');
+                }
+                if (bottomSheet.classList.contains('active')) {
+                    closeBottomSheet();
+                }
+            }
+        });
+
+        // Smooth scrolling
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                document.querySelector(this.getAttribute('href')).scrollIntoView({
+                    behavior: 'smooth'
+                });
+            });
+        });
+    </script>
+</body>
+</html>
